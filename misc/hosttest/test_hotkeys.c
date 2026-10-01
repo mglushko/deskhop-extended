@@ -431,6 +431,59 @@ int main(void) {
     snprintf(detail, sizeof(detail), "entry %d", first_dead());
     check("and no entry is left without its own combination", first_dead() == -1, detail);
 
+    /* The same for a value cleared because it is not a shortcut at all. Firmware before the
+       single key rule kept one, so flash can hold Lock both screens on F12 alone and
+       Lock switching on Lock both screens' built-in Right Ctrl + L. Loading that clears the
+       single key, and Lock both screens goes back to Right Ctrl + L, which Lock switching,
+       decided earlier on that pass, did not give way to. */
+    clear_config();
+    global_state.config.hotkey_cfg[2] = HOTKEY_PACK(KEYBOARD_MODIFIER_RIGHTCTRL, HID_KEY_L,
+                                                    HID_KEY_NONE);
+    global_state.config.hotkey_cfg[3] = HOTKEY_PACK(0, HID_KEY_F12, HID_KEY_NONE);
+    hotkeys_apply_config(&global_state);
+    check("a single key cleared on load takes its built-in combo back from one decided earlier",
+          global_state.config.hotkey_cfg[3] == 0 && global_state.config.hotkey_cfg[2] == 0,
+          combo_str(2));
+    snprintf(detail, sizeof(detail), "entry %d", first_dead());
+    check("and no entry is left without its own combination", first_dead() == -1, detail);
+
+    /* What boot does and what Save does are the same call, so the second must find nothing
+       left to change, or the board would answer differently before and after a Save. */
+    {
+        uint32_t kept[NUM_HOTKEYS];
+        hotkey_combo_t table[NUM_HOTKEYS];
+
+        memcpy(kept, global_state.config.hotkey_cfg, sizeof(kept));
+        memcpy(table, hotkeys, sizeof(table));
+        hotkeys_apply_config(&global_state);
+        check("and applying it again changes nothing",
+              !memcmp(kept, global_state.config.hotkey_cfg, sizeof(kept))
+              && !memcmp(table, hotkeys, sizeof(table)), "");
+    }
+
+    /* Modifiers alone on an entry built with a key are cleared the same way. Gaming mode goes
+       back to Left Ctrl + Right Shift + G, which contains what Lock switching was set to. */
+    clear_config();
+    global_state.config.hotkey_cfg[2] = HOTKEY_PACK(KEYBOARD_MODIFIER_RIGHTSHIFT, HID_KEY_G,
+                                                    HID_KEY_NONE);
+    global_state.config.hotkey_cfg[4] = HOTKEY_PACK(KEYBOARD_MODIFIER_LEFTGUI, HID_KEY_NONE,
+                                                    HID_KEY_NONE);
+    hotkeys_apply_config(&global_state);
+    snprintf(detail, sizeof(detail), "entry %d", first_dead());
+    check("so do modifiers alone, cleared from an entry built with a key",
+          global_state.config.hotkey_cfg[2] == 0 && first_dead() == -1, detail);
+
+    /* And the toggle key, which is decided first of all. Set to G it makes Switch output
+       Left Ctrl + G, which Gaming mode's built-in combo contains once its single key is
+       cleared, so the toggle key is the one to go. */
+    clear_config();
+    global_state.config.hotkey_toggle = HID_KEY_G;
+    global_state.config.hotkey_cfg[4] = HOTKEY_PACK(0, HID_KEY_F1, HID_KEY_NONE);
+    hotkeys_apply_config(&global_state);
+    snprintf(detail, sizeof(detail), "entry %d", first_dead());
+    check("and the toggle key gives way to a combo a cleared entry goes back to",
+          global_state.config.hotkey_toggle == HOTKEY_TOGGLE && first_dead() == -1, detail);
+
     /* Every settable entry set, one at a time, to each combination one modifier or one key
        more or fewer than another entry's, to that combination itself with its keys either
        way round, and to it with its key named twice. Whatever is kept, no entry that is on

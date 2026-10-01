@@ -228,13 +228,14 @@ static bool combo_taken(const device_t *state, const uint32_t *compiled_in,
 }
 
 /* One pass over the table, deciding each entry in order from what is stored against it.
-   Returns whether it refused a stored combination for colliding with another entry. */
+   Returns whether it cleared a stored combination. */
 static bool apply_pass(device_t *state, const uint32_t *compiled_in,
                        const hotkey_combo_t *config_combo) {
-    bool refused = false;
+    bool cleared = false;
 
     for (int n = 0; n < NUM_HOTKEYS; n++) {
-        uint32_t packed = state->config.hotkey_cfg[n];
+        const uint32_t stored = state->config.hotkey_cfg[n];
+        uint32_t packed = stored;
 
         /* Both of these clear the stored value rather than stepping around it. Zero already
            means "use the combo this firmware was built with", which is what the entry falls
@@ -281,10 +282,19 @@ static bool apply_pass(device_t *state, const uint32_t *compiled_in,
 
         /* Refuse the stored combination rather than let an action go quietly dead, whether
            it would be the dead one or would take a combination from an entry below it. */
-        if (packed && combo_taken(state, compiled_in, config_combo, n, packed)) {
+        if (packed && combo_taken(state, compiled_in, config_combo, n, packed))
             packed = state->config.hotkey_cfg[n] = 0;
-            refused = true;
-        }
+
+        /* A clear sends this entry back to what it falls back to below, the combination it
+           was built with or, for Switch output, the toggle key, and the entries decided
+           ahead of it on this pass were not compared against that: they skipped it, taking
+           it to be moving away (combo_taken). So any clear calls for another pass, not only
+           a collision. The case that needs it is a single key saved by firmware that still
+           allowed one: the entry ahead that took this one's built-in combination would
+           otherwise keep it, and leave this one dead. Config mode, which every entry is
+           compared against anyway, costs a pass that changes nothing. */
+        if (state->config.hotkey_cfg[n] != stored)
+            cleared = true;
 
         /* config.hotkey_toggle names the key for the switch combo and predates this
            array. Nothing has ever read it - it is stored, defaulted and writable over the
@@ -329,7 +339,7 @@ static bool apply_pass(device_t *state, const uint32_t *compiled_in,
         memcpy(hotkeys[n].keys, keys, count);
     }
 
-    return refused;
+    return cleared;
 }
 
 void hotkeys_apply_config(device_t *state) {
@@ -354,11 +364,12 @@ void hotkeys_apply_config(device_t *state) {
        in the table that entry sits. */
     config_combo = combo_of(compiled_in[HOTKEY_CONFIG_IDX]);
 
-    /* Refusing a stored combination puts that entry back on the one it was built with, which
-       the entries decided ahead of it on that pass were not compared against - they took it
-       to be moving away. So a pass that refused anything is run again. A pass can only clear
-       stored values, never set one, so this ends within NUM_HOTKEYS passes, and on the last
-       every stored combination was compared against what the rest of the table holds. */
+    /* Clearing a stored combination puts that entry back on the one it falls back to,
+       which the entries decided ahead of it on that pass were not compared against, since
+       they took it to be moving away. So a pass that cleared anything is run again. A pass
+       can only clear stored values, never set one, so this ends within NUM_HOTKEYS + 1
+       passes, and on the last every stored combination was compared against what the rest
+       of the table holds. */
     while (apply_pass(state, compiled_in, &config_combo))
         ;
 
