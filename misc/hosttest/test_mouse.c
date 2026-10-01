@@ -80,6 +80,8 @@ static hid_interface_t *plug_in_wide(uint8_t dev_addr, uint8_t instance) {
 
 /* What tuh_hid_umount_cb does when a device goes away. */
 static void unplug(hid_interface_t *iface) {
+    forget_output();
+    release_mouse_buttons(iface);
     memset(iface, 0, sizeof(*iface));
 }
 
@@ -226,6 +228,67 @@ int main(void) {
     feed(ball, 0x00, 2, 0);
     check("unplugging a device drops what it was holding",
           queued_any && queued.buttons == 0x00, seen());
+
+    printf("\n  unplugging mid-drag\n\n");
+
+    /* Nothing comes from a device that is gone, so unplugging it has to be what tells the
+       output PC it let go. The transfer that was pending completes empty first, which keeps
+       the button, so that is how the real sequence starts. */
+    reset_state();
+    keys = plug_in(1, 0);
+
+    feed(keys, 0x01, 0, 0);
+    feed_short(keys, 0, 0x01, 0, 0);
+    check("an empty report as the device goes keeps the button", !queued_any, seen());
+
+    unplug(keys);
+    check("unplugging the device lets go on the host",
+          queued_any && queued.buttons == 0x00, seen());
+    check("without moving the cursor",
+          queued.x == MAX_SCREEN_COORD / 2 && queued.y == MAX_SCREEN_COORD / 2, seen());
+    check("and the other board is told this board holds nothing",
+          sent_count == 1 && sent_buttons == 0x00, seen());
+
+    /* Only what the departed device held goes. */
+    reset_state();
+    keys = plug_in(1, 0);
+    ball = plug_in(2, 1);
+
+    feed(keys, 0x01, 0, 0);
+    feed(ball, 0x02, 0, 0);
+    unplug(keys);
+    check("a button held on another device stays held",
+          queued_any && queued.buttons == 0x02, seen());
+
+    reset_state();
+    keys = plug_in(1, 0);
+    ball = plug_in(2, 1);
+
+    feed(keys, 0x01, 0, 0);
+    feed(ball, 0x01, 0, 0);
+    unplug(keys);
+    check("and so does one both devices were holding",
+          queued_any && queued.buttons == 0x01, seen());
+
+    /* A device that held nothing has nothing to say. */
+    reset_state();
+    keys = plug_in(1, 0);
+    ball = plug_in(2, 1);
+
+    feed(keys, 0x01, 0, 0);
+    unplug(ball);
+    check("unplugging a device that held nothing sends nothing",
+          !queued_any && !forwarded_any && sent_count == 0, seen());
+
+    /* With the other board active, the release goes there instead. */
+    reset_state();
+    global_state.active_output = OUTPUT_B;
+    keys = plug_in(1, 0);
+
+    feed(keys, 0x01, 0, 0);
+    unplug(keys);
+    check("with the other board active the release is forwarded to it",
+          !queued_any && forwarded_any && forwarded.buttons == 0x00, seen());
 
     printf("\n  reports that say nothing new\n\n");
 
@@ -376,18 +439,24 @@ int main(void) {
     check("the other board letting go, or saying so again, lets go here",
           queued_any && queued.buttons == 0x00, seen());
 
-    /* What the heartbeat republishes is recomputed rather than remembered, so a device
-       that went away stops being counted even though no report arrived to notice. */
+    /* What the heartbeat republishes is recomputed rather than remembered, which is what
+       keeps a button two devices hold held until both have let go. */
     reset_state();
     keys = plug_in(1, 0);
     ball = plug_in(2, 1);
 
     feed(keys, 0x01, 0, 0);
+    feed(ball, 0x01, 1, 0);
     check("the union counts a button held anywhere on this board",
           refresh_local_mouse_buttons(&global_state) == 0x01, seen());
 
-    unplug(keys);
-    check("and stops counting it the moment that device is gone",
+    feed(keys, 0x00, 0, 0);
+    check("one of two devices holding a button letting go leaves it held",
+          queued_any && queued.buttons == 0x01
+          && refresh_local_mouse_buttons(&global_state) == 0x01, seen());
+
+    unplug(ball);
+    check("and it stops counting once the other device is gone",
           refresh_local_mouse_buttons(&global_state) == 0x00, seen());
     check("and what the host is told drops it at the same moment",
           global_state.mouse_buttons == 0x00, seen());

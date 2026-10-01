@@ -191,6 +191,11 @@ void tuh_hid_umount_cb(uint8_t dev_addr, uint8_t instance) {
             break;
     }
 
+    /* A mouse unplugged with a button held would otherwise leave it held on the output PC,
+       since the memset below drops it without telling anyone. Asked of every interface,
+       not only one whose protocol says mouse, because report protocol mice need not say. */
+    release_mouse_buttons(iface);
+
     /* Also clear the interface structure, otherwise plugging something else later
        might be a fun (and confusing) experience */
     memset(iface, 0, sizeof(hid_interface_t));

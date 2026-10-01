@@ -608,9 +608,9 @@ mouse_report_t create_mouse_report(device_t *state, mouse_values_t *values) {
    tuh_hid_report_received_cb gives every mouse interface index 1, so two mice would share
    one slot.
 
-   Walked afresh each time rather than kept as a running total, because an interface can
-   also stop existing: tuh_hid_umount_cb memsets the whole struct, and a total would still
-   be carrying what the departed device held. */
+   Walked afresh each time rather than kept as a running total, because two devices can
+   hold the same button, and when one lets go a total cannot tell that the other still
+   does. */
 static uint8_t combine_local_mouse_buttons(device_t *state) {
     uint8_t buttons = 0;
 
@@ -621,9 +621,9 @@ static uint8_t combine_local_mouse_buttons(device_t *state) {
 }
 
 /* Work out this board's half of the union again and return it, keeping what the output PC
-   is told in step. Called on every mouse report, and once a second from the heartbeat so
-   that a device which simply stopped existing is noticed even though no report arrived to
-   say so. */
+   is told in step. Called on every mouse report, when an interface goes away
+   (release_mouse_buttons), and once a second from the heartbeat that restates it to the
+   other board. */
 uint8_t refresh_local_mouse_buttons(device_t *state) {
     state->local_mouse_buttons = combine_local_mouse_buttons(state);
     state->mouse_buttons       = state->local_mouse_buttons | state->remote_mouse_buttons;
@@ -643,13 +643,9 @@ void set_remote_mouse_buttons(device_t *state, uint8_t buttons) {
     state->mouse_buttons        = state->local_mouse_buttons | state->remote_mouse_buttons;
 }
 
-void process_mouse_report(uint8_t *raw_report, int len, uint8_t itf, hid_interface_t *iface) {
-    mouse_values_t values = {0};
-    device_t *state = &global_state;
-
-    /* Interpret the mouse HID report, extract and save values we need. */
-    extract_report_values(raw_report, len, state, &values, iface);
-
+/* Everything that follows decoding a report from this interface: what it now holds, what the
+   output PC and the other board are told, and where the cursor goes. */
+static void apply_mouse_values(device_t *state, mouse_values_t values, hid_interface_t *iface) {
     /* Narrowed to what the report going out can carry, since mouse_report_t.buttons is a
        single byte. A device that declares more than eight buttons (the Logi Bolt receiver
        declares sixteen) is then compared and stored in the width it will be sent in,
@@ -716,6 +712,28 @@ void process_mouse_report(uint8_t *raw_report, int len, uint8_t itf, hid_interfa
     /* We use the mouse to switch outputs, if switch_direction is LEFT or RIGHT */
     if (switch_direction != NONE)
         do_screen_switch(state, switch_direction);
+}
+
+void process_mouse_report(uint8_t *raw_report, int len, uint8_t itf, hid_interface_t *iface) {
+    mouse_values_t values = {0};
+    device_t *state = &global_state;
+
+    /* Interpret the mouse HID report, extract and save values we need. */
+    extract_report_values(raw_report, len, state, &values, iface);
+
+    apply_mouse_values(state, values, iface);
+}
+
+/* Lets go of whatever this interface holds, as a report from it releasing everything and
+   moving nowhere would. Called from tuh_hid_umount_cb before it clears the interface: that
+   memset drops the device from the union, but nothing would tell the output PC, so a mouse
+   unplugged mid-drag left its button held there until some other mouse moved. The last
+   report a device sends as it goes is no help, since the transfer that was pending
+   completes empty, and an empty report keeps what the interface held. */
+void release_mouse_buttons(hid_interface_t *iface) {
+    mouse_values_t values = {0};
+
+    apply_mouse_values(&global_state, values, iface);
 }
 
 /* ==================================================== *
