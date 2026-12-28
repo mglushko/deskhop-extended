@@ -106,9 +106,9 @@ HOTKEYS_ = [
               {"combo": combo(MOD_LCTRL | MOD_RSHIFT, KEY_C, KEY_O), "fixed": True},
               "uint32", "hotkey"),
     FormField(101, "Firmware upgrade, board A", 0,
-              {"combo": combo(MOD_LSHIFT | MOD_RSHIFT, KEY_A)}, "uint32", "hotkey"),
+              {"combo": combo(MOD_LSHIFT | MOD_RSHIFT, KEY_F12, KEY_A)}, "uint32", "hotkey"),
     FormField(102, "Firmware upgrade, board B", 0,
-              {"combo": combo(MOD_LSHIFT | MOD_RSHIFT, KEY_B)}, "uint32", "hotkey"),
+              {"combo": combo(MOD_LSHIFT | MOD_RSHIFT, KEY_F12, KEY_B)}, "uint32", "hotkey"),
 ]
 
 OUTPUT_ = [

@@ -247,9 +247,9 @@ board and then the other, with the LED blinking throughout. That second half is 
 this: firmware upgrade is deliberately not on the firmware's packet allowlist (`validate_packet` in
 `src/utils.c`), so upstream's Bootloader button silently does nothing and this build drops it rather
 than widen the allowlist ([0e3f7c7](https://github.com/mglushko/deskhop-extended/commit/0e3f7c7)).
-Two undocumented shortcuts reach the ROM bootloader directly - `Left Shift + Right Shift + A` for the
-local board, `+ B` for the other - and holding a board's on-board button while plugging it in always
-works, whatever state it is in.
+Two undocumented shortcuts reach the ROM bootloader directly - `Left Shift + Right Shift + F12 + A`
+for the local board, `+ B` for the other - and holding a board's on-board button while plugging it in
+always works, whatever state it is in. Up to v1.13 they had no F12 in them.
 
 **Plug the boards into the machine, not a hub.** Entering config mode resets the board, so it drops
 off USB and re-attaches a moment later. Some hubs never report that re-attach upstream: the host

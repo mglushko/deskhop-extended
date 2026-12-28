@@ -507,10 +507,10 @@ int main(void) {
 
     snprintf(detail, sizeof(detail), "entry %d",
              matched(KEYBOARD_MODIFIER_LEFTSHIFT | KEYBOARD_MODIFIER_RIGHTSHIFT,
-                     HID_KEY_A, HID_KEY_B, 0));
+                     HID_KEY_F12, HID_KEY_A, HID_KEY_B));
     check("two entries that both fit are still taken in table order",
           matched(KEYBOARD_MODIFIER_LEFTSHIFT | KEYBOARD_MODIFIER_RIGHTSHIFT,
-                  HID_KEY_A, HID_KEY_B, 0) == 10, detail);
+                  HID_KEY_F12, HID_KEY_A, HID_KEY_B) == 10, detail);
 
     /* The lockout this whole change is about, both ways round. */
     clear_config();
@@ -604,10 +604,10 @@ int main(void) {
           matched(KEYBOARD_MODIFIER_RIGHTALT | KEYBOARD_MODIFIER_RIGHTCTRL,
                   HID_KEY_S, 0, 0) == -1, detail);
     snprintf(detail, sizeof(detail), "entry %d",
-             matched(KEYBOARD_MODIFIER_LEFTSHIFT | KEYBOARD_MODIFIER_RIGHTSHIFT, HID_KEY_A, 0, 0));
-    check("nor do both shifts and A drop the board into BOOTSEL",
+             matched(KEYBOARD_MODIFIER_LEFTSHIFT | KEYBOARD_MODIFIER_RIGHTSHIFT, HID_KEY_F12, HID_KEY_A, 0));
+    check("nor do both shifts, F12 and A drop the board into BOOTSEL",
           matched(KEYBOARD_MODIFIER_LEFTSHIFT | KEYBOARD_MODIFIER_RIGHTSHIFT,
-                  HID_KEY_A, 0, 0) == -1, detail);
+                  HID_KEY_F12, HID_KEY_A, 0) == -1, detail);
     snprintf(detail, sizeof(detail), "entry %d",
              matched(KEYBOARD_MODIFIER_LEFTCTRL | KEYBOARD_MODIFIER_RIGHTSHIFT,
                      HID_KEY_C, HID_KEY_O, 0));
