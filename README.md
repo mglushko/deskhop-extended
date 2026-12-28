@@ -204,8 +204,10 @@ being taken on trust.
 - **One USB identity instead of two** - config mode enumerated under the Raspberry Pi VID/PID
   (`2e8a:107c`) while normal mode used `1209:c000`, so Windows registered a whole second device tree
   and kept it forever as a hidden node. Both modes now enumerate as `1209:c000`, which reuses the
-  normal-mode node and brings config mode under the udev rule further down for the first time;
-  `misc/cleanup-windows-ghosts.ps1` clears the nodes already registered.
+  normal-mode node; `misc/cleanup-windows-ghosts.ps1` clears the nodes already registered. On Linux
+  that means the udev rule further down does not match this build, since it names upstream's config
+  mode ID. Put this one in `/etc/udev/rules.d/70-deskhop.rules` instead:
+  `KERNEL=="hidraw*", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="c000", TAG+="uaccess"`
   [4400d12](https://github.com/mglushko/deskhop-extended/commit/4400d12)
 - **Settings survive firmware changes** - upstream stores the configuration as a dump of `config_t`
   and discards it whenever `CURRENT_CONFIG_VERSION` moves, which adding a single field forces, so
@@ -589,14 +591,13 @@ Starting with fw 0.6, an improved configuration mode is introduced. To configure
 
 **Q**: Chromium on Linux doesn't work.
 
-**A**: You probably need to tweak /dev permissions or create a corresponding udev rules file and make sure your user is in the right group, like so:
+**A**: You probably need to tweak /dev permissions by creating a udev rules file, like so:
 
-/etc/udev/rules.d/99-deskhop.rules
+/etc/udev/rules.d/70-deskhop.rules
 
 ```plain
-KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="c000", GROUP="plugdev", MODE="0660"
+KERNEL=="hidraw*", ATTRS{idVendor}=="2e8a", ATTRS{idProduct}=="107c", TAG+="uaccess"
 ```
-
 </details><br />
 
 **Q**: Why not simply create a nice online web page like Via instead of dealing with this weird USB drive thing?
