@@ -614,9 +614,8 @@ mouse_report_t create_mouse_report(device_t *state, mouse_values_t *values) {
 static uint8_t combine_local_mouse_buttons(device_t *state) {
     uint8_t buttons = 0;
 
-    for (int dev = 0; dev < MAX_DEVICES; dev++)
-        for (int idx = 0; idx < MAX_INTERFACES; idx++)
-            buttons |= state->iface[dev][idx].mouse_buttons;
+    for (int idx = 0; idx < MAX_INTERFACES; idx++)
+        buttons |= state->iface[idx].mouse_buttons;
 
     return buttons;
 }

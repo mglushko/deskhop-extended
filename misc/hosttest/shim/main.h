@@ -23,7 +23,7 @@
 
 /* hid_parser.h */
 #define MAX_DEVICES    4
-#define MAX_INTERFACES 12
+#define MAX_INTERFACES 16
 typedef struct { uint8_t _stub; } hid_interface_t;
 
 #include "constants.h"

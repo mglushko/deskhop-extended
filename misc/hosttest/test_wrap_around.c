@@ -71,7 +71,7 @@ static void reset_state(uint8_t wrap_around, uint32_t screens_a, uint32_t screen
     global_state.config.output[OUTPUT_B].pos = LEFT;
     global_state.config.wrap_around          = wrap_around;
 
-    mouse = &global_state.iface[0][0];
+    mouse = &global_state.iface[0];
     memset(mouse, 0, sizeof(*mouse));
     mouse->protocol = HID_PROTOCOL_BOOT;
 

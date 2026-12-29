@@ -50,8 +50,10 @@ static void forget_output(void) {
  * Standing up devices and feeding them reports
  * ==================================================== */
 
+/* TinyUSB numbers interfaces across every device it has mounted, so the instance alone picks the
+   slot and two devices never share one. */
 static hid_interface_t *plug_in(uint8_t dev_addr, uint8_t instance) {
-    hid_interface_t *iface = &global_state.iface[dev_addr - 1][instance];
+    hid_interface_t *iface = &global_state.iface[instance];
 
     memset(iface, 0, sizeof(*iface));
     iface->protocol = HID_PROTOCOL_BOOT;
@@ -66,7 +68,7 @@ static hid_interface_t *plug_in(uint8_t dev_addr, uint8_t instance) {
 static int32_t wide_buttons;
 
 static hid_interface_t *plug_in_wide(uint8_t dev_addr, uint8_t instance) {
-    hid_interface_t *iface = &global_state.iface[dev_addr - 1][instance];
+    hid_interface_t *iface = &global_state.iface[instance];
 
     memset(iface, 0, sizeof(*iface));
     iface->protocol       = HID_PROTOCOL_REPORT;
@@ -179,7 +181,7 @@ int main(void) {
     /* This is #287: mouse keys on a keyboard hold the button, a trackball does the moving. */
     reset_state();
     keys = plug_in(1, 0);
-    ball = plug_in(2, 0);
+    ball = plug_in(2, 1);
 
     feed(keys, 0x01, 0, 0);
     check("a button held on one device reaches the host", queued_any && queued.buttons == 0x01, seen());
@@ -194,7 +196,7 @@ int main(void) {
     /* Two devices holding different buttons, each let go separately. */
     reset_state();
     keys = plug_in(1, 0);
-    ball = plug_in(2, 0);
+    ball = plug_in(2, 1);
 
     feed(keys, 0x01, 0, 0);
     feed(ball, 0x02, 1, 0);
@@ -217,7 +219,7 @@ int main(void) {
     /* Unplugging is the only thing that clears an interface, and it has to drop its bits. */
     reset_state();
     keys = plug_in(1, 0);
-    ball = plug_in(2, 0);
+    ball = plug_in(2, 1);
 
     feed(keys, 0x01, 0, 0);
     unplug(keys);
@@ -229,7 +231,7 @@ int main(void) {
 
     reset_state();
     keys = plug_in(1, 0);
-    ball = plug_in(2, 0);
+    ball = plug_in(2, 1);
 
     feed(ball, 0x00, 0, 0);
     check("an idle report from an idle device is dropped", !queued_any, seen());
@@ -358,7 +360,7 @@ int main(void) {
 
     /* And in the other direction. */
     reset_state();
-    ball = plug_in(2, 0);
+    ball = plug_in(2, 1);
     set_remote_mouse_buttons(&global_state, 0x01);
 
     feed(ball, 0x00, 6, 0);
@@ -378,7 +380,7 @@ int main(void) {
        that went away stops being counted even though no report arrived to notice. */
     reset_state();
     keys = plug_in(1, 0);
-    ball = plug_in(2, 0);
+    ball = plug_in(2, 1);
 
     feed(keys, 0x01, 0, 0);
     check("the union counts a button held anywhere on this board",
@@ -397,7 +399,7 @@ int main(void) {
        the device that is moving holds nothing and another one here does. */
     reset_state();
     keys = plug_in(1, 0);
-    ball = plug_in(2, 0);
+    ball = plug_in(2, 1);
 
     feed(keys, 0x01, 0, 0);
     global_state.pointer_x = MIN_SCREEN_COORD;
@@ -414,7 +416,7 @@ int main(void) {
     /* The same guard, for a button held on the other board. It can only honour that if it
        was told, which is what the announcement above is for. */
     reset_state();
-    ball = plug_in(2, 0);
+    ball = plug_in(2, 1);
     global_state.pointer_x = MIN_SCREEN_COORD;
     set_remote_mouse_buttons(&global_state, 0x01);
 
@@ -485,10 +487,9 @@ uint64_t time_us_64(void) { return 0; }
 int32_t get_report_value(uint8_t *report, int len, report_val_t *val) {
     (void)report; (void)len;
 
-    for (int dev = 0; dev < MAX_DEVICES; dev++)
-        for (int idx = 0; idx < MAX_INTERFACES; idx++)
-            if (val == &global_state.iface[dev][idx].mouse.buttons)
-                return wide_buttons;
+    for (int idx = 0; idx < MAX_INTERFACES; idx++)
+        if (val == &global_state.iface[idx].mouse.buttons)
+            return wide_buttons;
 
     return 0;
 }

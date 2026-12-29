@@ -76,7 +76,7 @@ static void reset_state(uint8_t uniform, uint32_t screens_a, uint32_t screens_b)
     global_state.config.uniform_speed        = uniform;
     global_state.config.pointer_speed        = 100;
 
-    mouse = &global_state.iface[0][0];
+    mouse = &global_state.iface[0];
     memset(mouse, 0, sizeof(*mouse));
     mouse->protocol = HID_PROTOCOL_BOOT;
 
