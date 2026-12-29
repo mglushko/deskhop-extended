@@ -11,7 +11,7 @@ out="$(mktemp -d)"; trap 'rm -rf "$out"' EXIT
 # nothing any test calls goes near what they declare. Generated rather than committed,
 # so an empty file that has to exist is not mistaken for one that says something.
 for header in pio_usb.h hardware/dma.h hardware/uart.h \
-              hardware/structs/ioqspi.h hardware/structs/sio.h hardware/sync.h \
+              hardware/structs/bus_ctrl.h hardware/structs/ioqspi.h hardware/structs/sio.h hardware/sync.h \
               pico/multicore.h pico/unique_id.h; do
     mkdir -p "$out/sdk/$(dirname "$header")"
     echo '#pragma once' > "$out/sdk/$header"
