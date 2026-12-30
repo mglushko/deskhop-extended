@@ -572,6 +572,20 @@ with sync_playwright() as p:
     check("two refused are named together",
           "Lock switching and Lock both screens" in note and "those rows" in note, note)
 
+    # ---- config mode's five minutes, and a wipe -----------------------------
+    # Report bytes: aa 55, then the packet type, then its data.
+    page.evaluate('''() => { window.sent = []; lastKept = 0;
+        device = {opened: true, sendReport: async (id, r) => { window.sent.push([...r]); }}; }''')
+    page.evaluate("() => { for (let v = 20; v < 40; v++) applyImported(el('k12'), v); }")
+    sent = page.evaluate("() => window.sent")
+    check("a run of edits asks the board for one value, so that it stays in config mode",
+          [r[2:4] for r in sent] == [[20, 78]], sent)
+
+    page.evaluate("async () => { window.sent = []; await wipeConfigHandler(); }")
+    sent = page.evaluate("() => window.sent")
+    check("Wipe Config reads the board back, so the next Save does not undo it",
+          [r[2] for r in sent] == [23, 10, 22] and page.evaluate("() => !dirty"), sent)
+
     page.evaluate("() => { device = undefined; setConnected(true); }")
 
     # ---- export carries the new fields -------------------------------------

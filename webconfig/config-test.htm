@@ -827,12 +827,12 @@ input[type=range][disabled] { accent-color: var(--grey); cursor: default; }
                 <span class="val">Bottom edge</span>
                 <input class="api coord" type="number" id="k15" data-key="15" data-type="int32" fetched-value="" data-o="A" data-n="bb" min="0" max="32767" step="1" aria-label="Bottom edge in device coordinates">
               </div>
-              <span class="note">Easier from the keyboard: park the pointer on the larger screen at
+              <span class="note">Easier from the keyboard, after Exit: park the pointer on the larger screen at
                 the height of the smaller screen's top edge and press <b class="kbd">Right Shift</b>
                 <b class="kbd">F12</b> <b class="kbd">Y</b>, or whatever that is set to under
                 Shortcuts &mdash; the LED and caps lock flash to confirm. Repeat at the bottom edge;
                 the device picks top or bottom from which half the pointer is in. It saves straight
-                away, so press Read to pull the values in here.</span>
+                away, and the values are here the next time you open this page.</span>
             </div>
 
           </div>
@@ -962,12 +962,12 @@ input[type=range][disabled] { accent-color: var(--grey); cursor: default; }
                 <span class="val">Bottom edge</span>
                 <input class="api coord" type="number" id="k45" data-key="45" data-type="int32" fetched-value="" data-o="B" data-n="bb" min="0" max="32767" step="1" aria-label="Bottom edge in device coordinates">
               </div>
-              <span class="note">Easier from the keyboard: park the pointer on the larger screen at
+              <span class="note">Easier from the keyboard, after Exit: park the pointer on the larger screen at
                 the height of the smaller screen's top edge and press <b class="kbd">Right Shift</b>
                 <b class="kbd">F12</b> <b class="kbd">Y</b>, or whatever that is set to under
                 Shortcuts &mdash; the LED and caps lock flash to confirm. Repeat at the bottom edge;
                 the device picks top or bottom from which half the pointer is in. It saves straight
-                away, so press Read to pull the values in here.</span>
+                away, and the values are here the next time you open this page.</span>
             </div>
 
           </div>
@@ -1882,8 +1882,11 @@ async function blinkBothHandler() {
   await sendReport(packetType.flashLedMsg, [], true);
 }
 
+/* Reads the board back afterward. Save sends every setting on the page, so one still showing
+   what was there before would put all of it back. */
 async function wipeConfigHandler() {
   await sendReport(packetType.wipeConfigMsg, [], true);
+  await reloadFromDevice();
 }
 
 async function rebootHandler() {
@@ -2113,7 +2116,22 @@ function applyImportHandler() {
 
 /* ------------------------------------------------------- dirty behaviour */
 
+/* The board leaves config mode after five minutes in which nobody read or wrote a setting, and
+   an edit is only sent on Save. So each edit asks for one value, the firmware version, which
+   starts the five minutes over. Not more than once in ten seconds: a slider sends a stream. */
+var lastKept = 0;
+
+function keepConfigMode() {
+  if (Date.now() - lastKept < 10000)
+    return;
+
+  lastKept = Date.now();
+  sendReport(packetType.getValMsg, [78]).catch(() => { /* gone, which closeDevice deals with */ });
+}
+
 function markDirty() {
+  keepConfigMode();
+
   if (dirty)
     return;
 

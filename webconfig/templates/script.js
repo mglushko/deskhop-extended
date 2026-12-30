@@ -262,8 +262,11 @@ async function blinkBothHandler() {
   await sendReport(packetType.flashLedMsg, [], true);
 }
 
+/* Reads the board back afterward. Save sends every setting on the page, so one still showing
+   what was there before would put all of it back. */
 async function wipeConfigHandler() {
   await sendReport(packetType.wipeConfigMsg, [], true);
+  await reloadFromDevice();
 }
 
 async function rebootHandler() {
@@ -493,7 +496,22 @@ function applyImportHandler() {
 
 /* ------------------------------------------------------- dirty behaviour */
 
+/* The board leaves config mode after five minutes in which nobody read or wrote a setting, and
+   an edit is only sent on Save. So each edit asks for one value, the firmware version, which
+   starts the five minutes over. Not more than once in ten seconds: a slider sends a stream. */
+var lastKept = 0;
+
+function keepConfigMode() {
+  if (Date.now() - lastKept < 10000)
+    return;
+
+  lastKept = Date.now();
+  sendReport(packetType.getValMsg, [78]).catch(() => { /* gone, which closeDevice deals with */ });
+}
+
 function markDirty() {
+  keepConfigMode();
+
   if (dirty)
     return;
 
