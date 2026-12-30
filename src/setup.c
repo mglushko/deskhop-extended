@@ -246,7 +246,8 @@ void initial_setup(device_t *state) {
     queue_init(&state->uart_tx_queue, sizeof(uart_packet_t), UART_QUEUE_LENGTH);
 
     /* Apply the configured default for gaming mode (relative mode + switching lock) */
-    state->gaming_mode = state->config.gaming_mode_default;
+    state->gaming_mode        = state->config.gaming_mode_default;
+    state->gaming_mode_set_to = state->gaming_mode;
 
     /* Reset RP2040 Core 1; launch it after all shared state is initialized. */
     multicore_reset_core1();

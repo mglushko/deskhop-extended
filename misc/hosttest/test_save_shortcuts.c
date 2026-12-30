@@ -161,6 +161,32 @@ int main(void) {
     check("and both rows answer what they were built with",
           answers(switch_lock) == 2 && answers(screen_lock) == 3, detail);
 
+    printf("\n  the gaming mode default\n\n");
+
+    /* The board that was in config mode reboots into it. The other one has to take it as it
+       is stored. */
+    uart_packet_t save = {.type = SAVE_CONFIG_MSG};
+
+    fresh_board();
+    global_state.config_mode_active         = false;
+    global_state.config.gaming_mode_default = 1;
+    handle_save_config_msg(&save, &global_state);
+    check("turned on, the other board takes it on Save", global_state.gaming_mode, "still off");
+
+    global_state.gaming_mode = false;
+    handle_save_config_msg(&save, &global_state);
+    check("saving something else leaves the shortcut's choice", !global_state.gaming_mode, "back on");
+
+    global_state.gaming_mode                = true;
+    global_state.config.gaming_mode_default = 0;
+    handle_save_config_msg(&save, &global_state);
+    check("turned off, it lets go", !global_state.gaming_mode, "still on");
+
+    global_state.config_mode_active         = true;
+    global_state.config.gaming_mode_default = 1;
+    handle_save_config_msg(&save, &global_state);
+    check("the board in config mode waits for its reboot", !global_state.gaming_mode, "already on");
+
     printf("\n%s\n", failures ? "FAILURES" : "ALL PASS");
     return failures ? 1 : 0;
 }

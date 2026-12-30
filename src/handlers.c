@@ -270,11 +270,26 @@ void handle_flash_led_msg(uart_packet_t *packet, device_t *state) {
     blink_led(state);
 }
 
+/* The default for gaming mode is applied at boot, and leaving config mode only reboots the
+   board that was in it. So the other one takes a changed default as it is stored, or the two
+   would disagree until it happened to restart. Left alone if the default is what it was: a
+   Save of something else must not undo the shortcut. */
+static void follow_gaming_mode_default(device_t *state) {
+    bool wanted = state->config.gaming_mode_default;
+
+    if (state->config_mode_active || wanted == state->gaming_mode_set_to)
+        return;
+
+    state->gaming_mode        = wanted;
+    state->gaming_mode_set_to = wanted;
+}
+
 /* When this message is received, wipe the local flash config */
 void handle_wipe_config_msg(uart_packet_t *packet, device_t *state) {
     wipe_config();
     load_config(state);
     hotkeys_apply_config(state);
+    follow_gaming_mode_default(state);
 }
 
 /* Update screensaver state after received message */
@@ -303,6 +318,7 @@ void handle_save_config_msg(uart_packet_t *packet, device_t *state) {
        holds. */
     hotkeys_apply_config(state);
     save_config(state);
+    follow_gaming_mode_default(state);
 }
 
 /* Process request to reboot the board */
