@@ -147,6 +147,8 @@ typedef struct {
 
     int16_t pointer_x; // Store and update the location of our mouse pointer
     int16_t pointer_y;
+    int16_t left_at_x[NUM_SCREENS]; // Where the pointer was when each output was left
+    int16_t left_at_y[NUM_SCREENS];
 
     /* Uniform speed moves the pointer in fractions of a pixel, and what does not add up to a
        whole one yet is carried into the next report rather than dropped: in pixels for what a

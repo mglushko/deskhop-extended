@@ -32,6 +32,7 @@ static const uint8_t KEY[NUM_HOTKEYS] = {90, 91, 92, 93, 94, 95, 96, 97, 99, 0, 
 /* What save_config last wrote, and how many times it ran. */
 static uint32_t flashed[NUM_HOTKEYS];
 static int saves = 0;
+static uint8_t switched_from;
 
 static void set_val(uint8_t key, uint32_t value) {
     uart_packet_t packet = {.type = SET_VAL_MSG, .data = {[0] = key}};
@@ -187,6 +188,23 @@ int main(void) {
     handle_save_config_msg(&save, &global_state);
     check("the board in config mode waits for its reboot", !global_state.gaming_mode, "already on");
 
+    printf("\n  a switch by shortcut\n\n");
+
+    /* change_active_output files the pointer under the output being left, so nobody may change
+       active_output ahead of it. */
+    hid_keyboard_report_t none = {0};
+
+    global_state.switch_lock   = false;
+    global_state.active_output = OUTPUT_A;
+    output_toggle_hotkey_handler(&global_state, &none);
+    check("the output is changed in one place",
+          switched_from == OUTPUT_A && global_state.active_output == OUTPUT_B, "changed before it");
+
+    uart_packet_t select = {.type = OUTPUT_SELECT_MSG, .data = {OUTPUT_A}};
+    handle_output_select_msg(&select, &global_state);
+    check("also when the other board says so",
+          switched_from == OUTPUT_B && global_state.active_output == OUTPUT_A, "changed before it");
+
     printf("\n%s\n", failures ? "FAILURES" : "ALL PASS");
     return failures ? 1 : 0;
 }
@@ -215,6 +233,10 @@ void reboot(void) {}
 void reset_config_timer(device_t *state) { (void)state; }
 void queue_mouse_report(mouse_report_t *report, device_t *state) { (void)report; (void)state; }
 void set_remote_mouse_buttons(device_t *state, uint8_t buttons) { (void)state; (void)buttons; }
+void change_active_output(device_t *state, uint8_t output_to) {
+    switched_from        = state->active_output;
+    state->active_output = output_to;
+}
 void reset_usb_boot(uint32_t gpio_activity_pin_mask, uint32_t disable_interface_mask) {
     (void)gpio_activity_pin_mask; (void)disable_interface_mask;
 }

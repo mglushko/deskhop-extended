@@ -212,6 +212,30 @@ int main(void) {
     move(-10, 0);
     check("the border switches as it always did", ACTIVE == OUTPUT_B && X == MAX_SCREEN_COORD);
 
+    printf("\n  a shortcut on a Windows screen that is not the main one\n\n");
+
+    /* What the shortcut does: change the output from wherever the cursor is. */
+    reset_state(0, 1, 2);
+    global_state.config.output[OUTPUT_B].os = WINDOWS;
+    place_on(OUTPUT_B, 2, MAX_SCREEN_COORD / 2);
+    global_state.relative_mouse = true;
+
+    set_active_output(&global_state, OUTPUT_A);
+    check("the mouse goes absolute on the other computer", !global_state.relative_mouse);
+
+    move(100, 0);
+    int moved_to = X;
+    set_active_output(&global_state, OUTPUT_B);
+    check("and relative again on the way back", global_state.relative_mouse);
+    check("from where the cursor was left there",
+          moved_to != MAX_SCREEN_COORD / 2 && X == MAX_SCREEN_COORD / 2);
+
+    set_active_output(&global_state, OUTPUT_A);
+    place(OUTPUT_A, MIN_SCREEN_COORD);
+    move(-10, 0);
+    check("coming back over the border is absolute, on the main screen",
+          ACTIVE == OUTPUT_B && SCREEN(OUTPUT_B) == 1 && !global_state.relative_mouse);
+
     printf("\n  on, one screen each\n\n");
 
     reset_state(1, 1, 1);
@@ -579,7 +603,7 @@ int32_t get_report_value(uint8_t *report, int len, report_val_t *val) {
 }
 
 void set_active_output(device_t *state, uint8_t new_output) {
-    state->active_output = new_output;
+    change_active_output(state, new_output);
 }
 
 bool tud_suspended(void) { return false; }

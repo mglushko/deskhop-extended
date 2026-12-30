@@ -274,8 +274,33 @@ static void reset_edge_tap(device_t *state) {
     state->last_edge_tap_direction = NONE;
 }
 
+/* Every switch of output comes through here, on both boards.
+
+   Windows takes absolute coordinates for its main screen only, so on its other screens the mouse
+   goes relative. Whether it has to depends on the output and the screen the cursor is on there,
+   and a switch by shortcut can leave from a screen the border can't.
+
+   An absolute report takes the cursor to wherever the pointer is, so on most outputs the position
+   simply carries over. A relative one moves it from where it was left, so there the pointer has
+   to go back to that place. */
+void change_active_output(device_t *state, uint8_t output_to) {
+    const output_t *output = &state->config.output[output_to];
+
+    state->left_at_x[state->active_output] = state->pointer_x;
+    state->left_at_y[state->active_output] = state->pointer_y;
+
+    state->active_output  = output_to;
+    state->relative_mouse = (output->os == WINDOWS && output->screen_index > 1);
+
+    if (state->relative_mouse) {
+        state->pointer_x = state->left_at_x[output_to];
+        state->pointer_y = state->left_at_y[output_to];
+    }
+}
+
 void switch_to_another_pc(
     device_t *state, output_t *output, int output_to, int direction) {
+    output_t *entered = &state->config.output[output_to];
     uint8_t *mouse_park_pos = &state->config.output[state->active_output].mouse_park_pos;
 
     int16_t mouse_y = (*mouse_park_pos == 0) ? MIN_SCREEN_COORD : /* Top */
@@ -285,6 +310,12 @@ void switch_to_another_pc(
     mouse_report_t hidden_pointer = {.y = mouse_y, .x = MAX_SCREEN_COORD};
 
     output_mouse_report(&hidden_pointer, state);
+
+    /* The cursor comes in with an absolute report, which on Windows puts it on the main screen,
+       also if a shortcut left it on another one. */
+    if (entered->os == WINDOWS)
+        entered->screen_index = 1;
+
     set_active_output(state, output_to);
     state->pointer_x = (direction == LEFT) ? MAX_SCREEN_COORD : MIN_SCREEN_COORD;
     state->pointer_y = scale_y_coordinate(output->number, 1 - output->number, state);
