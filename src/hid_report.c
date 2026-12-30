@@ -93,10 +93,9 @@ static bool is_modifier_descriptor(const report_val_t *value) {
     if (value->size > MODIFIER_BIT_LENGTH)
         return false;
 
-    /* Named one by one instead of as a range. Padding carries the last usage named before it,
-       so it has to be told apart. */
+    /* Named one by one instead of as a range */
     if (value->usage_max == 0)
-        return value->usage == left_ctrl_usage && value->item_type == DATA;
+        return value->usage == left_ctrl_usage;
 
     return left_ctrl_usage >= value->usage_min
            && left_ctrl_usage <= value->usage_max;
@@ -222,6 +221,19 @@ const process_report_f report_receivers[] = {
     [REPORT_RECEIVER_SYSTEM]   = process_system_report,
 };
 
+/* Whether get_keyboard has an entry for this report ID, rather than the primary one to fall back to. */
+static bool has_keyboard(const hid_interface_t *iface, uint8_t report_id) {
+    if (!iface->uses_report_id)
+        return true;
+
+    for (int i = 0; i < iface->num_keyboards && i < MAX_KEYBOARDS; i++) {
+        if (iface->keyboards[i].report_id == report_id)
+            return true;
+    }
+
+    return false;
+}
+
 void extract_data(hid_interface_t *iface, report_val_t *val) {
     const usage_map_t map[] = {
         {.usage_page   = HID_USAGE_PAGE_BUTTON,
@@ -298,6 +310,12 @@ void extract_data(hid_interface_t *iface, report_val_t *val) {
                 *(hay->get_id(iface)) = val->report_id;
 
             hay->handler(val, hay->dst, iface);
+
+            /* Keys and media keys are read with what the handler stored for this report ID. If
+               there was no slot left for it, reading it as another's would send the wrong ones. */
+            if ((hay->receiver_id == REPORT_RECEIVER_KEYBOARD || hay->receiver_id == REPORT_RECEIVER_CONSUMER)
+                && !has_keyboard(iface, val->report_id))
+                continue;
 
             iface->report_handler[val->report_id] = hay->receiver_id;
         }
