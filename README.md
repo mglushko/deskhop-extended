@@ -14,12 +14,12 @@ Windows.
 
 DeskHop EX is a downstream integration build of
 [hrvach/deskhop](https://github.com/hrvach/deskhop). All the hardware, the design and effectively
-all of the firmware are upstream's work. This repository exists to run upstream *plus* the fixes
-that are still waiting on review there, plus a few features and a rewritten config page that suit
-how I use the device day to day. Upstream remains the canonical project and is the better
-starting point for most people; this build is here for anyone who would rather not wait for those
-fixes to land. [Changes from DeskHop](#changes-from-deskhop) is the complete list; everything after
-it is upstream's own README, reproduced unchanged.
+all of the firmware are upstream's work. This repository exists to run upstream *plus* fixes
+that are not in it, plus a few features and a rewritten config page that suit how I use the device
+day to day. Upstream remains the canonical project and is the better starting point for most
+people; this build is here for anyone who wants those fixes and features as well.
+[Changes from DeskHop](#changes-from-deskhop) is the complete list; everything after it is
+upstream's own README, reproduced unchanged.
 
 ## Changes from DeskHop
 
@@ -169,14 +169,16 @@ instruction to "click *exit* in the menu" still show upstream's build; on this o
 header and that wipe combination does nothing. See
 [Web configuration mode](#web-configuration-mode) for how to reach the page.
 
-### Pending upstream pull requests
+### Pull requests opened upstream
 
-These are all open against [hrvach/deskhop](https://github.com/hrvach/deskhop) and are merged here
-so they can be used before (and regardless of whether) they land upstream:
+These were opened as pull requests against [hrvach/deskhop](https://github.com/hrvach/deskhop),
+which has since turned pull requests off, so their pages there no longer open. They are merged here:
 
-- [#355](https://github.com/hrvach/deskhop/pull/355) - optional edge double-tap requirement for output switching
-- [#357](https://github.com/hrvach/deskhop/pull/357) - fixes the cursor jumping when a pointing device is attached to each board ([#263](https://github.com/hrvach/deskhop/issues/263))
-- [#365](https://github.com/hrvach/deskhop/pull/365) - combines the buttons from every pointing device, so two of them no longer cancel each other ([#287](https://github.com/hrvach/deskhop/issues/287))
+- 355: optional edge double-tap requirement for output switching. [7eda6f1](https://github.com/mglushko/deskhop-extended/commit/7eda6f1)
+- 357: fixes the cursor jumping when a pointing device is attached to each board
+  ([#263](https://github.com/hrvach/deskhop/issues/263)). [c68078f](https://github.com/mglushko/deskhop-extended/commit/c68078f)
+- 365: combines the buttons from every pointing device, so two of them no longer cancel each other
+  ([#287](https://github.com/hrvach/deskhop/issues/287)). [38cc93f](https://github.com/mglushko/deskhop-extended/commit/38cc93f)
 
 ### Fixes beyond the pull requests above
 
@@ -259,8 +261,10 @@ bricked this way either, since BOOTSEL lives in ROM.
 
 **Upgrading the firmware.** Press **Left Ctrl + Right Shift + C + O**; the board your keyboard is
 plugged into reboots as a USB drive called DESKHOP, and copying the `.uf2` onto it flashes that
-board and then the other, with the LED blinking throughout. That second half is what
-[#360](https://github.com/hrvach/deskhop/pull/360) repairs. The config page has no button for any of
+board and then the other, with the LED blinking throughout. That second half works
+since two fixes by Derek Reynolds, both upstream now
+([c431a98](https://github.com/hrvach/deskhop/commit/c431a98),
+[beb32a4](https://github.com/hrvach/deskhop/commit/beb32a4)). The config page has no button for any of
 this: firmware upgrade is deliberately not on the firmware's packet allowlist (`validate_packet` in
 `src/utils.c`), so upstream's Bootloader button silently does nothing and this build drops it rather
 than widen the allowlist ([0e3f7c7](https://github.com/mglushko/deskhop-extended/commit/0e3f7c7)).
