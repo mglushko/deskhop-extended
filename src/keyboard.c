@@ -600,6 +600,19 @@ void send_system_control(uint8_t *raw_report, device_t *state) {
  * Parse and interpret the keys pressed on the keyboard
  * ==================================================== */
 
+/* Whether any part of this combination is held in the report. */
+static bool report_has_part_of(const hotkey_combo_t *hotkey, const hid_keyboard_report_t *report) {
+    if (hotkey->modifier & report->modifier)
+        return true;
+
+    for (int n = 0; n < hotkey->key_count; n++) {
+        if (key_in_report(hotkey->keys[n], report))
+            return true;
+    }
+
+    return false;
+}
+
 void process_keyboard_report(uint8_t *raw_report, int length, uint8_t itf, hid_interface_t *iface) {
     hid_keyboard_report_t new_report = {0};
     hid_keyboard_report_t combined   = {0};
@@ -621,6 +634,11 @@ void process_keyboard_report(uint8_t *raw_report, int length, uint8_t itf, hid_i
     /* Check if any hotkey was pressed, its keys can come from different interfaces */
     combine_kbd_states(state, &combined);
     hotkey = check_all_hotkeys(&combined, state);
+
+    /* A combination held on one keyboard is still in the combined state when another one
+       reports, and must not run again for that. */
+    if (hotkey != NULL && !report_has_part_of(hotkey, &new_report))
+        hotkey = NULL;
 
     /* ... and take appropriate action */
     if (hotkey != NULL) {

@@ -78,6 +78,17 @@ static int first_dead(void) {
     return -1;
 }
 
+/* Reports arrive the way tuh_hid_report_received_cb hands them over: a device slot and the
+   bytes. extract_kbd_data below takes them as they are, modifier then keys. */
+static int lock_toggles;
+
+static void reports(uint8_t slot, uint8_t modifier, uint8_t key) {
+    static hid_interface_t iface;
+    hid_keyboard_report_t report = {.modifier = modifier, .keycode = {key}};
+
+    process_keyboard_report((uint8_t *)&report, sizeof(report), slot, &iface);
+}
+
 int main(void) {
     char detail[64];
 
@@ -634,6 +645,30 @@ int main(void) {
           matched(KEYBOARD_MODIFIER_RIGHTCTRL, HID_KEY_K, 0, 0) == 2
           && matched(HOTKEY_MODIFIER, HOTKEY_TOGGLE, 0, 0) == 0, detail);
 
+    printf("\n  more than one keyboard\n\n");
+
+    /* Shortcuts are looked up in what all the keyboards hold together, so one held here is
+       still there when another keyboard reports. */
+    clear_config();
+    hotkeys_apply_config(&global_state);
+
+    reports(0, KEYBOARD_MODIFIER_RIGHTCTRL, 0);
+    reports(0, KEYBOARD_MODIFIER_RIGHTCTRL, HID_KEY_K);
+    snprintf(detail, sizeof(detail), "ran %d times", lock_toggles);
+    check("a shortcut on one keyboard runs once", lock_toggles == 1, detail);
+
+    reports(2, 0, HID_KEY_S);
+    reports(2, 0, 0);
+    snprintf(detail, sizeof(detail), "ran %d times", lock_toggles);
+    check("typing on another while it is held does not run it again", lock_toggles == 1, detail);
+
+    reports(0, 0, 0);
+    reports(0, KEYBOARD_MODIFIER_RIGHTCTRL, 0);
+    reports(2, 0, HID_KEY_K);
+    snprintf(detail, sizeof(detail), "ran %d times", lock_toggles);
+    check("a shortcut split across two still runs", lock_toggles == 2, detail);
+    release_all_keys(&global_state);
+
     printf("\n%s\n", failures ? "FAILURES" : "ALL PASS");
     return failures ? 1 : 0;
 }
@@ -648,7 +683,9 @@ void queue_packet(const uint8_t *data, enum packet_type_e type, int length) {
 }
 int32_t extract_kbd_data(uint8_t *raw, int len, uint8_t itf, hid_interface_t *iface,
                          hid_keyboard_report_t *out) {
-    (void)raw; (void)len; (void)itf; (void)iface; (void)out; return 0;
+    (void)itf; (void)iface;
+    memcpy(out, raw, (size_t)len < sizeof(*out) ? (size_t)len : sizeof(*out));
+    return len;
 }
 bool queue_try_add(queue_t *q, const void *v) { (void)q; (void)v; return true; }
 bool queue_try_peek(queue_t *q, void *v) { (void)q; (void)v; return false; }
@@ -669,7 +706,7 @@ bool tud_hid_keyboard_report(uint8_t report_id, uint8_t modifier, const uint8_t 
 /* The table takes the address of every one of these. */
 void output_toggle_hotkey_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; }
 void mouse_zoom_hotkey_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; }
-void switchlock_hotkey_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; }
+void switchlock_hotkey_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; lock_toggles++; }
 void screenlock_hotkey_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; }
 void toggle_gaming_mode_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; }
 void enable_screensaver_pong_hotkey_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; }
