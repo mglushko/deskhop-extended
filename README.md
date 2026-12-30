@@ -221,7 +221,7 @@ being taken on trust.
 
 A board pushes its firmware onto the other one as soon as that one reports a lower version
 (`handle_heartbeat_msg`, once a second), and this build numbers itself above upstream on purpose -
-v1.13 reports `1113` against upstream v0.81's `181`. So flashing a single board back to
+v1.14 reports `1114` against upstream v0.81's `181`. So flashing a single board back to
 [hrvach/deskhop](https://github.com/hrvach/deskhop) only gets it overwritten again the moment the
 two are powered up together. Both boards have to be done, one at a time, while neither is running:
 
