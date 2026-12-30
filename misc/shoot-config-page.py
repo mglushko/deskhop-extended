@@ -256,7 +256,7 @@ def firmware_checksum() -> str:
     crc = REPO / "build/deskhop.crc"
     if not crc.exists():
         return "—" * 8
-    _magic, _version, value = struct.unpack("<IHI", crc.read_bytes())
+    _magic, _version, value = struct.unpack("<IHxxI", crc.read_bytes())
     return f"{value:x}"
 
 
