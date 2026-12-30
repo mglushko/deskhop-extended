@@ -1297,6 +1297,8 @@ input[type=range][disabled] { accent-color: var(--grey); cursor: default; }
   <button type="button" role="radio" aria-checked="false" data-v="1">When idle</button>
   <button type="button" role="radio" aria-checked="false" data-v="2">After switching</button>
   <button type="button" role="radio" aria-checked="false" data-v="3">Idle + switch</button>
+  <button type="button" role="radio" aria-checked="false" data-v="4">Status only</button>
+  <button type="button" role="radio" aria-checked="false" data-v="5">Disabled</button>
 </div><input class="api " type="hidden" id="k88" data-key="88" data-type="uint8" fetched-value="" data-n="ledmode" >
           <span class="hint" id="led-note"></span>
 
@@ -2453,6 +2455,10 @@ const LED_NOTES = {
        'switch, whatever you type in between.',
   '3': 'Either timer keeps the LED lit, so it goes dark once the computer has been quiet for ' +
        'the first and the switch is older than the second.',
+  '4': 'The LED stays dark and only blinks, such as when you plug something in, use a shortcut or ' +
+       'are in config mode.',
+  '5': 'The LED never lights, not even in config mode or while the boards update each other. ' +
+       'The keyboard\'s own lights still blink.',
 };
 
 function refreshLed() {

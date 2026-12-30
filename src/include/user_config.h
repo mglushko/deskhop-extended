@@ -42,11 +42,15 @@
  *                                          the light on, so it goes dark once the
  *                                          computer has been quiet for LED_OFF_SEC and
  *                                          the switch is older than LED_SWITCH_SEC
+ *               LED_STATUS_ONLY          - dark, but still blinks when a device is plugged
+ *                                          in, a shortcut is used or firmware is copied
+ *               LED_DISABLED             - never lit. The keyboard's own LEDs still blink
  *
  * LED_OFF_SEC, LED_SWITCH_SEC: [0-4200] seconds. 0 means never - a rule set to it keeps
  * the LED lit for good.
  *
- * Config mode is exempt: its once-a-second blink is the only sign the device is in it.
+ * Config mode is exempt from all but LED_DISABLED: its once-a-second blink is the only sign
+ * the device is in it.
  *
  * */
 

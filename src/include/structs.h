@@ -255,7 +255,9 @@ enum led_off_mode_e {
     LED_OFF_WHEN_IDLE      = 1,
     LED_OFF_AFTER_SWITCH   = 2,
     LED_OFF_IDLE_AND_SWITCH = 3,
-    MAX_LED_OFF_VAL        = LED_OFF_IDLE_AND_SWITCH,
+    LED_STATUS_ONLY        = 4,
+    LED_DISABLED           = 5,
+    MAX_LED_OFF_VAL        = LED_DISABLED,
 };
 
 extern const config_t default_config;

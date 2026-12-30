@@ -56,3 +56,8 @@ bool    tud_hid_n_ready(uint8_t instance);
 uint8_t tud_hid_n_get_protocol(uint8_t instance);
 bool    tud_hid_n_report(uint8_t instance, uint8_t report_id, const void *report, uint16_t len);
 bool    tud_hid_keyboard_report(uint8_t report_id, uint8_t modifier, const uint8_t *keycode);
+
+/* The host side, for the keyboard's LEDs. */
+enum { HID_REPORT_TYPE_OUTPUT = 2 };
+bool tuh_hid_set_report(uint8_t dev_addr, uint8_t idx, uint8_t report_id, uint8_t report_type,
+                        void *report, uint16_t len);

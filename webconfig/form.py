@@ -65,7 +65,8 @@ CONFIG_ = [
 
     FormField(1004, "Status LED", elem="label"),
     FormField(88, "Status LED", 0,
-              {0: "Always on", 1: "When idle", 2: "After switching", 3: "Idle + switch"}, "uint8"),
+              {0: "Always on", 1: "When idle", 2: "After switching", 3: "Idle + switch",
+               4: "Status only", 5: "Disabled"}, "uint8"),
     # Seconds here, not microseconds: both of these are stored in seconds.
     FormField(89, "Status LED Idle Time", 30, {"min": 1, "max": 4200}, "uint16"),
     FormField(103, "Status LED Switch Time", 10, {"min": 1, "max": 4200}, "uint16"),

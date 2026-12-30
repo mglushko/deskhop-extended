@@ -31,10 +31,17 @@ void set_keyboard_leds(uint8_t requested_led_state, device_t *state) {
     }
 }
 
+/* Whether the mode keeps the on-board LED from marking the active output at all. These have
+   no timer that a switch could start again, so note_output_switch does not light them. */
+static bool led_kept_dark(const device_t *state) {
+    return state->config.led_off_mode == LED_STATUS_ONLY || state->config.led_off_mode == LED_DISABLED;
+}
+
 void restore_leds(device_t *state) {
     /* Light up on-board LED if current board is active output, unless the status LED
-       timeout has taken it dark (led_timeout_task below). */
-    state->onboard_led_state = (state->active_output == BOARD_ROLE) && !state->led_suppressed;
+       mode has taken it dark (led_timeout_task below). */
+    state->onboard_led_state = (state->active_output == BOARD_ROLE)
+                               && !state->led_suppressed && !led_kept_dark(state);
     gpio_put(GPIO_LED_PIN, state->onboard_led_state);
 
     /* Light up appropriate keyboard leds (if it's connected locally) */
@@ -45,7 +52,16 @@ void restore_leds(device_t *state) {
 }
 
 uint8_t toggle_led(void) {
-    uint8_t new_led_state = gpio_get(GPIO_LED_PIN) ^ 1;
+    static uint8_t new_led_state;
+
+    /* The pin stays low, so it can't tell which half of a blink this is. The keyboard's LEDs
+       follow what is returned and still have to go on and off. */
+    if (global_state.config.led_off_mode == LED_DISABLED) {
+        new_led_state ^= 1;
+        return new_led_state;
+    }
+
+    new_led_state = gpio_get(GPIO_LED_PIN) ^ 1;
     gpio_put(GPIO_LED_PIN, new_led_state);
 
     return new_led_state;
@@ -144,13 +160,15 @@ void led_timeout_task(device_t *state) {
             break;
 
         default:
-            /* LED_ALWAYS_ON, and anything a newer config page might have stored. */
+            /* LED_ALWAYS_ON, the two led_kept_dark() answers for, and anything a newer
+               config page might have stored. */
             break;
     }
 
     /* Config mode blinks once a second and that blink is the only sign the device is in
-       it, so it outranks every rule above. */
-    bool suppress = !lit && !state->config_mode_active;
+       it, so it outranks every rule above. The two modes that keep the LED dark stay so:
+       Status only blinks from dark, and Disabled is meant to give up that sign too. */
+    bool suppress = (!lit && !state->config_mode_active) || led_kept_dark(state);
 
     if (suppress == state->led_suppressed)
         return;

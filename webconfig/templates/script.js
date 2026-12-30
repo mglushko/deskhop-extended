@@ -835,6 +835,10 @@ const LED_NOTES = {
        'switch, whatever you type in between.',
   '3': 'Either timer keeps the LED lit, so it goes dark once the computer has been quiet for ' +
        'the first and the switch is older than the second.',
+  '4': 'The LED stays dark and only blinks, such as when you plug something in, use a shortcut or ' +
+       'are in config mode.',
+  '5': 'The LED never lights, not even in config mode or while the boards update each other. ' +
+       'The keyboard\'s own lights still blink.',
 };
 
 function refreshLed() {

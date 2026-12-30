@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build and run the host-side tests. See test_config_store.c, test_hotkeys.c,
-# test_save_shortcuts.c, test_mouse.c, test_wrap_around.c and test_uniform_speed.c.
+# test_save_shortcuts.c, test_mouse.c, test_wrap_around.c, test_uniform_speed.c
+# and test_led.c.
 set -euo pipefail
 cd "$(dirname "$0")"
 root="$(git rev-parse --show-toplevel)"
@@ -54,9 +55,15 @@ gcc -std=c11 -Wall -Wextra -Wno-unused-parameter -g -fsanitize=address,undefined
     -I shim/sdk -I "$out/sdk" -I "$root/src/include" \
     test_uniform_speed.c "$root/src/mouse.c" -lm -o "$out/test_uniform_speed"
 
+# led.c, with the pin and the clock as variables.
+gcc -std=c11 -Wall -Wextra -Wno-unused-parameter -g -fsanitize=address,undefined \
+    -I shim/sdk -I "$out/sdk" -I "$root/src/include" \
+    test_led.c "$root/src/led.c" -o "$out/test_led"
+
 "$out/test_config_store"
 "$out/test_hotkeys"
 "$out/test_save_shortcuts"
 "$out/test_mouse"
 "$out/test_wrap_around"
 "$out/test_uniform_speed"
+"$out/test_led"

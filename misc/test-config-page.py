@@ -65,6 +65,13 @@ with sync_playwright() as p:
     page.evaluate("() => setValue(document.querySelector('[data-key=\"88\"]'), 3)")
     check("idle + switch brings up both", timers_on() == ["idle", "switch"], timers_on())
 
+    for mode, words in ((4, "only blinks"), (5, "never lights")):
+        page.evaluate("mode => setValue(document.querySelector('[data-key=\"88\"]'), mode)", mode)
+        note = page.text_content("#led-note")
+        check(f"LED mode {mode} has no timer and its own note", timers_on() == [] and words in note,
+              [timers_on(), note])
+    page.evaluate("() => setValue(document.querySelector('[data-key=\"88\"]'), 3)")
+
     idle, switch = '[data-led="idle"] input.sec', '[data-led="switch"] input.sec'
 
     page.evaluate("() => setValue(document.querySelector('[data-key=\"89\"]'), 45)")
