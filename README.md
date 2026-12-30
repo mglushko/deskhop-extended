@@ -190,13 +190,14 @@ being taken on trust.
   descriptor promised, and nothing checked. Four decode paths read past the end of the buffer: 774
   of 1159 truncated reports overread before, none after. Upstream has since bounded all of them
   but the boot-protocol mouse: the bitmap walk with #359, and the field reads and the key array
-  with [3b9ac8c](https://github.com/hrvach/deskhop/commit/3b9ac8c), which came after v0.80.
+  with [3b9ac8c](https://github.com/hrvach/deskhop/commit/3b9ac8c), both in its v0.81.
   [fe908d0](https://github.com/mglushko/deskhop-extended/commit/fe908d0)
-- **Pico-PIO-USB fixes backported onto the vendored 0.5.3** - `calc_usb_crc16` moves into RAM, since
-  it was the last thing on the interrupt path still running from flash while a board-to-board
-  upgrade rewrites that flash; the receive loops get bounds and timeouts, and the copy is clamped
-  to the length received. A fix to `usb_rx.pio` had also never been built, because the checked-in
-  header wins the `#include`.
+- **Pico-PIO-USB fixes backported onto the vendored 0.5.3** - the receive loops get bounds and
+  timeouts, and the copy is clamped to the length asked for. Upstream v0.81 has its own version of
+  both, and this build now uses that. A fix to `usb_rx.pio` had also never been built, because the
+  checked-in header wins the `#include`. Upstream builds it since v0.81 too, but without the
+  correction Pico-PIO-USB made to it afterward, which checks for the end of a packet once the
+  decoder has been triggered instead of before. This build has it.
   [876c188](https://github.com/mglushko/deskhop-extended/commit/876c188)
 
 ### Firmware
@@ -220,7 +221,7 @@ being taken on trust.
 
 A board pushes its firmware onto the other one as soon as that one reports a lower version
 (`handle_heartbeat_msg`, once a second), and this build numbers itself above upstream on purpose -
-v1.13 reports `1113` against upstream v0.80's `180`. So flashing a single board back to
+v1.13 reports `1113` against upstream v0.81's `181`. So flashing a single board back to
 [hrvach/deskhop](https://github.com/hrvach/deskhop) only gets it overwritten again the moment the
 two are powered up together. Both boards have to be done, one at a time, while neither is running:
 
