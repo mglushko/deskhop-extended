@@ -648,9 +648,10 @@ void process_keyboard_report(uint8_t *raw_report, int length, uint8_t itf, hid_i
     hotkey = check_all_hotkeys(&combined, state);
 
     /* A combination held on one keyboard is still in the combined state when another one
-       reports, and must not run again for that. */
+       reports, and must not run again for that. What this one holds may be a combination of
+       its own, though. */
     if (hotkey != NULL && !report_has_part_of(hotkey, &new_report))
-        hotkey = NULL;
+        hotkey = check_all_hotkeys(&new_report, state);
 
     /* ... and take appropriate action */
     if (hotkey != NULL) {

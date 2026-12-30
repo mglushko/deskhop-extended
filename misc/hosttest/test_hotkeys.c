@@ -80,7 +80,7 @@ static int first_dead(void) {
 
 /* Reports arrive the way tuh_hid_report_received_cb hands them over: a device slot and the
    bytes. extract_kbd_data below takes them as they are, modifier then keys. */
-static int lock_toggles;
+static int lock_toggles, gaming_toggles;
 
 static void reports(uint8_t slot, uint8_t modifier, uint8_t key) {
     static hid_interface_t iface;
@@ -715,6 +715,11 @@ int main(void) {
     snprintf(detail, sizeof(detail), "ran %d times", lock_toggles);
     check("typing on another while it is held does not run it again", lock_toggles == 1, detail);
 
+    reports(2, KEYBOARD_MODIFIER_LEFTCTRL | KEYBOARD_MODIFIER_RIGHTSHIFT, HID_KEY_G);
+    snprintf(detail, sizeof(detail), "ran %d and %d times", gaming_toggles, lock_toggles);
+    check("and one of the other keyboard's own runs", gaming_toggles == 1 && lock_toggles == 1, detail);
+    reports(2, 0, 0);
+
     reports(0, 0, 0);
     reports(0, KEYBOARD_MODIFIER_RIGHTCTRL, 0);
     reports(2, 0, HID_KEY_K);
@@ -761,7 +766,7 @@ void output_toggle_hotkey_handler(device_t *s, hid_keyboard_report_t *r) { (void
 void mouse_zoom_hotkey_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; }
 void switchlock_hotkey_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; lock_toggles++; }
 void screenlock_hotkey_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; }
-void toggle_gaming_mode_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; }
+void toggle_gaming_mode_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; gaming_toggles++; }
 void enable_screensaver_pong_hotkey_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; }
 void enable_screensaver_jitter_hotkey_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; }
 void disable_screensaver_hotkey_handler(device_t *s, hid_keyboard_report_t *r) { (void)s; (void)r; }
