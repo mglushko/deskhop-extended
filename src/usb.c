@@ -191,6 +191,9 @@ void tuh_hid_umount_cb(uint8_t dev_addr, uint8_t instance) {
             break;
     }
 
+    /* A keyboard interface need not say it is one, so clear its keys whatever it is */
+    memset(&global_state.local_kbd_states[instance], 0, sizeof(global_state.local_kbd_states[instance]));
+
     /* A mouse unplugged with a button held would otherwise leave it held on the output PC,
        since the memset below drops it without telling anyone. Asked of every interface,
        not only one whose protocol says mouse, because report protocol mice need not say. */
@@ -276,40 +279,6 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t cons
 
     hid_interface_t *iface = &global_state.iface[instance];
 
-    /* Calculate a device index that distinguishes between different devices
-       while staying within the bounds of MAX_DEVICES.
-
-       Device index assignment:
-       - 0: Primary keyboard (the one set in tuh_hid_mount_cb)
-       - 1: Mouse devices
-       - MAX_DEVICES-2: Secondary keyboards (e.g., wireless keyboard through unified dongle)
-       - (dev_addr-1) % (MAX_DEVICES-1): Other devices
-
-       - MAX_DEVICES-1: Any other interface of the primary keyboard
-
-       The keyboard on the other board is not in here, it has remote_kbd_state. */
-    uint8_t device_idx;
-
-    if (itf_protocol == HID_ITF_PROTOCOL_KEYBOARD) {
-        if (dev_addr == global_state.kbd_dev_addr && instance == global_state.kbd_instance) {
-            /* Primary keyboard */
-            device_idx = 0;
-        } else {
-            /* Secondary keyboard (e.g., wireless keyboard through unified dongle) */
-            device_idx = (MAX_DEVICES - 2);
-        }
-    } else if (itf_protocol == HID_ITF_PROTOCOL_MOUSE) {
-        /* Mouse devices */
-        device_idx = 1;
-    } else if (dev_addr == global_state.kbd_dev_addr) {
-        /* Another interface of the primary keyboard. It needs a slot of its own: slot 0 has
-           the keyboard's main interface, and MAX_DEVICES-2 any other keyboard's keys. */
-        device_idx = (MAX_DEVICES - 1);
-    } else {
-        /* Other devices */
-        device_idx = (dev_addr - 1) % (MAX_DEVICES - 1);
-    }
-
     /* Boot protocol reports omit descriptor report IDs. */
     bool report_has_id = iface->uses_report_id && iface->protocol != HID_PROTOCOL_BOOT;
 
@@ -320,13 +289,13 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t cons
         process_report_f receiver = report_receivers[iface->report_handler[report_id]];
 
         if (receiver != NULL)
-            receiver((uint8_t *)report, len, device_idx, iface);
+            receiver((uint8_t *)report, len, instance, iface);
     }
     else if (itf_protocol == HID_ITF_PROTOCOL_KEYBOARD) {
-        process_keyboard_report((uint8_t *)report, len, device_idx, iface);
+        process_keyboard_report((uint8_t *)report, len, instance, iface);
     }
     else if (itf_protocol == HID_ITF_PROTOCOL_MOUSE) {
-        process_mouse_report((uint8_t *)report, len, device_idx, iface);
+        process_mouse_report((uint8_t *)report, len, instance, iface);
     }
 
     /* Continue requesting reports */

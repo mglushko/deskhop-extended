@@ -466,18 +466,19 @@ hotkey_combo_t *check_all_hotkeys(hid_keyboard_report_t *report, device_t *state
  * Keyboard State Management
  * ==================================================== */
 
-/* Update the keyboard state for a specific device */
-void update_kbd_state(device_t *state, hid_keyboard_report_t *report, uint8_t device_idx) {
-    /* Ensure device_idx is within bounds */
-    if (device_idx >= MAX_DEVICES)
+/* Update the keyboard state for a specific interface. Each has its own, so that neither two
+   keyboards nor two interfaces of one write over what the other holds. */
+void update_kbd_state(device_t *state, hid_keyboard_report_t *report, uint8_t itf) {
+    /* Ensure itf is within bounds */
+    if (itf >= MAX_INTERFACES)
         return;
 
-    /* Update the keyboard state for this device */
-    memcpy(&state->local_kbd_states[device_idx], report, sizeof(hid_keyboard_report_t));
+    /* Update the keyboard state for this interface */
+    memcpy(&state->local_kbd_states[itf], report, sizeof(hid_keyboard_report_t));
 
     /* Track the largest keyboard index we have */
-    if (state->max_kbd_idx < device_idx)
-        state->max_kbd_idx = device_idx;
+    if (state->max_kbd_idx < itf)
+        state->max_kbd_idx = itf;
 }
 
 /* Update the struct storing the state of the keyboard(s) connected to the other board */
