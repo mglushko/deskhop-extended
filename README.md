@@ -97,6 +97,8 @@ configuration.</em></p>
   time since the output last changed, or both on their own timers. Off by default, and config
   mode's blink is exempt, since it is the only sign the device is in it.
   [7e2f1b4](https://github.com/mglushko/deskhop-extended/commit/7e2f1b4)
+  Status only keeps it dark apart from the blinks that tell you something, and Disabled
+  never lights it, in config mode either. [f30efd6](https://github.com/mglushko/deskhop-extended/commit/f30efd6)
 
 <p align="center"><img src="img/config-led.png" alt="The status LED modes and their two timers"></p>
 
@@ -192,12 +194,20 @@ being taken on trust.
   but the boot-protocol mouse: the bitmap walk with #359, and the field reads and the key array
   with [3b9ac8c](https://github.com/hrvach/deskhop/commit/3b9ac8c), both in its v0.81.
   [fe908d0](https://github.com/mglushko/deskhop-extended/commit/fe908d0)
+- **A mouse unplugged with a button held lets go of it.** The computer used to go on seeing the
+  button held down until some mouse moved. [3d04b29](https://github.com/mglushko/deskhop-extended/commit/3d04b29)
+- **The switch shortcut works from a second Windows screen.** The other computer used to get
+  relative movement after it, so the pointer switched back too early or too late.
+  [faf861b](https://github.com/mglushko/deskhop-extended/commit/faf861b)
 - **Problems found in upstream v0.81 while bringing it over.** They are fixed here and not there.
   A shortcut held on one keyboard ran again at every key typed on another
-  ([e40a43f](https://github.com/mglushko/deskhop-extended/commit/e40a43f)). Shift, Ctrl, Alt and Win did nothing on a keyboard whose descriptor
-  names them one by one ([a9d6aa9](https://github.com/mglushko/deskhop-extended/commit/a9d6aa9)), and Shift held on one keyboard could be lost
-  while typing on another ([c90a760](https://github.com/mglushko/deskhop-extended/commit/c90a760)). A keyboard with more than five report IDs on
-  one interface typed the wrong keys ([fe932a4](https://github.com/mglushko/deskhop-extended/commit/fe932a4)).
+  ([e40a43f](https://github.com/mglushko/deskhop-extended/commit/e40a43f)). Shift, Ctrl, Alt and Win did nothing on a keyboard with report IDs whose
+  descriptor names them one by one ([a9d6aa9](https://github.com/mglushko/deskhop-extended/commit/a9d6aa9)), and Shift held on one keyboard could be
+  lost while typing on another ([8309126](https://github.com/mglushko/deskhop-extended/commit/8309126)). A keyboard with more than five report IDs on
+  one interface typed the wrong keys ([fe932a4](https://github.com/mglushko/deskhop-extended/commit/fe932a4)). Gaming Mode Default only reached the
+  board that was in config mode ([e708958](https://github.com/mglushko/deskhop-extended/commit/e708958)).
+- **The config page keeps your edits.** Config mode ended after five minutes even while you were
+  editing, and the first Save after Wipe Config put the old settings back. [02fbe28](https://github.com/mglushko/deskhop-extended/commit/02fbe28)
 - **Pico-PIO-USB fixes backported onto the vendored 0.5.3** - the receive loops get bounds and
   timeouts, and the copy is clamped to the length asked for. Upstream v0.81 has its own version of
   both, and this build now uses that. A fix to `usb_rx.pio` had also never been built, because the
