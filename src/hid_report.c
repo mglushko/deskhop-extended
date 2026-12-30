@@ -25,14 +25,17 @@ int32_t get_report_value(uint8_t *report, int len, report_val_t *val) {
     if (val->size == 0 || byte_offset >= len)
         return 0;
 
+    /* Mouse buttons are counted with the padding after them, which can be more than fits */
+    uint16_t size = TU_MIN(val->size, 32);
+
     /* Create a mask for the specified number of bits */
-    uint32_t mask = TU_GENMASK(val->size - 1, 0);
+    uint32_t mask = TU_GENMASK(size - 1, 0);
 
     /* Initialize the result value with the bits from the first byte */
     int32_t result = report[byte_offset] >> offset_in_bits;
 
     /* Move to the next byte and continue fetching bits until the desired length is reached */
-    while (val->size > remaining_bits && byte_offset + 1 < len) {
+    while (size > remaining_bits && byte_offset + 1 < len) {
         result |= report[++byte_offset] << remaining_bits;
         remaining_bits += 8;
     }
@@ -58,7 +61,7 @@ int32_t get_report_value(uint8_t *report, int len, report_val_t *val) {
 void handle_consumer_control_values(report_val_t *src, report_val_t *dst, hid_interface_t *iface) {
     keyboard_t *keyboard = get_or_add_keyboard(iface, src->report_id);
 
-    if (src->offset >= MAX_CC_BUTTONS) {
+    if (keyboard == NULL || src->offset >= MAX_CC_BUTTONS) {
         return;
     }
 
@@ -165,6 +168,9 @@ void handle_keyboard_descriptor_values(report_val_t *src, report_val_t *dst, hid
 
     /* Parse time: an unseen report ID claims its own keyboard_t. */
     keyboard_t *keyboard = get_or_add_keyboard(iface, src->report_id);
+
+    if (keyboard == NULL)
+        return;
 
     bool is_modifier = is_modifier_descriptor(src);
 

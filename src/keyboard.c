@@ -726,7 +726,8 @@ keyboard_t *get_keyboard(hid_interface_t *iface, uint8_t report_id) {
     return &iface->keyboards[PRIMARY_KEYBOARD];
 }
 
-/* Parse-time counterpart: an unseen report ID claims the next free slot. */
+/* Parse-time counterpart: an unseen report ID claims the next free slot. NULL if there is none
+   left, so that it is dropped rather than written over the primary keyboard. */
 keyboard_t *get_or_add_keyboard(hid_interface_t *iface, uint8_t report_id) {
     if (!iface->uses_report_id)
         return &iface->keyboards[PRIMARY_KEYBOARD];
@@ -737,7 +738,7 @@ keyboard_t *get_or_add_keyboard(hid_interface_t *iface, uint8_t report_id) {
     }
 
     if (iface->num_keyboards >= MAX_KEYBOARDS)
-        return &iface->keyboards[PRIMARY_KEYBOARD];
+        return NULL;
 
     keyboard_t *kb = &iface->keyboards[iface->num_keyboards++];
 

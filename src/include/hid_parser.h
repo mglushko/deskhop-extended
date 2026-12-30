@@ -28,7 +28,7 @@
 #define MAX_USAGE_RANGES            8
 #define MAX_REPORTS_PER_IFACE       24
 #define REPORT_ID_MAP_SIZE          256
-#define MAX_KEYBOARDS               5
+#define MAX_KEYBOARDS               8   /* Report IDs per interface, media keys included */
 #define MAX_SYS_BUTTONS             8
 #define PRIMARY_KEYBOARD            0
 /*==============================================================================

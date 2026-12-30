@@ -127,8 +127,11 @@ void handle_local_item(parser_state_t *parser, item_t *item) {
 
     /* A short range of media keys is the same as listing them one by one */
     if (item->hdr.tag == RI_LOCAL_USAGE_MAX && usage_page == HID_USAGE_PAGE_CONSUMER) {
-        for (uint32_t usage = usage_min; usage <= item->val && item->val - usage_min < MAX_CC_BUTTONS; usage++)
-            add_usage(parser, usage);
+        uint32_t last = item->val - usage_min;
+
+        /* Counted from zero, a range may end at the highest number there is */
+        for (uint32_t i = 0; i <= last && last < MAX_CC_BUTTONS; i++)
+            add_usage(parser, usage_min + i);
     }
 
     if (item->hdr.tag == RI_LOCAL_USAGE) {
