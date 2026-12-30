@@ -192,6 +192,12 @@ being taken on trust.
   but the boot-protocol mouse: the bitmap walk with #359, and the field reads and the key array
   with [3b9ac8c](https://github.com/hrvach/deskhop/commit/3b9ac8c), both in its v0.81.
   [fe908d0](https://github.com/mglushko/deskhop-extended/commit/fe908d0)
+- **Problems found in upstream v0.81 while bringing it over.** They are fixed here and not there.
+  A shortcut held on one keyboard ran again at every key typed on another
+  ([e40a43f](https://github.com/mglushko/deskhop-extended/commit/e40a43f)). Shift, Ctrl, Alt and Win did nothing on a keyboard whose descriptor
+  names them one by one ([a9d6aa9](https://github.com/mglushko/deskhop-extended/commit/a9d6aa9)), and Shift held on one keyboard could be lost
+  while typing on another ([c90a760](https://github.com/mglushko/deskhop-extended/commit/c90a760)). A keyboard with more than five report IDs on
+  one interface typed the wrong keys ([fe932a4](https://github.com/mglushko/deskhop-extended/commit/fe932a4)).
 - **Pico-PIO-USB fixes backported onto the vendored 0.5.3** - the receive loops get bounds and
   timeouts, and the copy is clamped to the length asked for. Upstream v0.81 has its own version of
   both, and this build now uses that. A fix to `usb_rx.pio` had also never been built, because the
