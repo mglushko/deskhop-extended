@@ -280,7 +280,9 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t cons
        - MAX_DEVICES-2: Secondary keyboards (e.g., wireless keyboard through unified dongle)
        - (dev_addr-1) % (MAX_DEVICES-1): Other devices
 
-       Note: Slot MAX_DEVICES-1 is reserved for the remote device (used in handle_keyboard_uart_msg) */
+       - MAX_DEVICES-1: Any other interface of the primary keyboard
+
+       The keyboard on the other board is not in here, it has remote_kbd_state. */
     uint8_t device_idx;
 
     if (itf_protocol == HID_ITF_PROTOCOL_KEYBOARD) {
@@ -295,8 +297,9 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t cons
         /* Mouse devices */
         device_idx = 1;
     } else if (dev_addr == global_state.kbd_dev_addr) {
-        /* Another interface of the primary keyboard, don't overwrite its state in slot 0 */
-        device_idx = (MAX_DEVICES - 2);
+        /* Another interface of the primary keyboard. It needs a slot of its own: slot 0 has
+           the keyboard's main interface, and MAX_DEVICES-2 any other keyboard's keys. */
+        device_idx = (MAX_DEVICES - 1);
     } else {
         /* Other devices */
         device_idx = (dev_addr - 1) % (MAX_DEVICES - 1);
