@@ -87,8 +87,15 @@ void handle_system_control_values(report_val_t *src, report_val_t *dst, hid_inte
 static bool is_modifier_descriptor(const report_val_t *value) {
     const int left_ctrl_usage = 0xE0;
 
-    return value->size <= MODIFIER_BIT_LENGTH
-           && left_ctrl_usage >= value->usage_min
+    if (value->size > MODIFIER_BIT_LENGTH)
+        return false;
+
+    /* Named one by one instead of as a range. Padding carries the last usage named before it,
+       so it has to be told apart. */
+    if (value->usage_max == 0)
+        return value->usage == left_ctrl_usage && value->item_type == DATA;
+
+    return left_ctrl_usage >= value->usage_min
            && left_ctrl_usage <= value->usage_max;
 }
 
@@ -380,8 +387,10 @@ int32_t extract_kbd_data(
         len--;
     }
 
-    /* Not every interface has modifiers, some keyboards split their keys across several ifaces */
-    if (keyboard->modifier.size == MODIFIER_BIT_LENGTH && keyboard->modifier.offset_idx < len)
+    /* Not every interface has modifiers, some keyboards split their keys across several ifaces.
+       The size is only that of the field holding left ctrl: a descriptor may name the modifiers
+       one by one or in groups, and they still share the byte. */
+    if (keyboard->modifier.size > 0 && keyboard->modifier.offset_idx < len)
         report->modifier = raw_report[keyboard->modifier.offset_idx];
 
     if (keyboard->is_nkro)
